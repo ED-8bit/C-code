@@ -181,7 +181,6 @@ public:
 	}
 };
 
-
 template<class T1>
 class List
 {
