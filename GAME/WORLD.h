@@ -28,34 +28,54 @@ class LEVEL
 {
 protected:
 	int ID;
-	int Seed;
 	std::string Name;
-	int Size;
 	std::vector<std::vector<tile>> Grid;
+	std::size_t Size;
 	point_int Spawn;
 	point_int Exit;
+
 public:
-	LEVEL(std::string n = "", int size, CA_gen_settings level); // Генерация уровня по базовому набору параметров
+	LEVEL(std::string n = ""); 
 	~LEVEL();
 
 	int getID(); // Возвращает ID уровня
-	int getSeed(); // Возвращает зерно генерации уровня
 	void setName(std::string NewName); // Устанавливает имя уровня
 	std::string getName(); // Возвращает имя уровня
-	size_t getSize(); // Возвращает размер сетки уровня
 	std::vector<std::vector<tile>>& getGrid(); // Возвращает сетку уровня
+	std::size_t getSize(); // Возвращает размер сетки уровня
 	point_int getSpawn(); // Возвращает точку появления на уровне
 	point_int getExit(); // Возвращает точку выхода с уровня
+
 	
-	bool DamageSubject(point_int sub, int dmg); // Возвращает результат действия. Наносит урон объекту уровня в указанном тайле 
+	bool outBorder(point_int dot);
+	bool onBorder(point_int dot);
+	bool outBorder(point_double dot);
+	bool onBorder(point_double dot);
+	bool DamageSubject(point_int sub, int dmg); // Возвращает результат действия. Наносит урон объекту уровня в указанном тайле
+	
 };
-class LEVEL_CAVE: public LEVEL, public CA_GEN
+class GEN_LEVEL: public LEVEL
+{
+	int Seed;
+
+public:
+	GEN_LEVEL(std::string n = "", int seed = 23, std::size_t size = 64);
+	~GEN_LEVEL();
+
+	int getSeed(); // Возвращает зерно уровня
+
+};
+class LEVEL_GENERAL :GEN_LEVEL
+{
+
+public:
+	LEVEL_GENERAL(std::string n = "", size_t size);
+	~LEVEL_GENERAL();
+};
+class LEVEL_CAVE: public GEN_LEVEL, public CA_GEN
 {
 public:
-	LEVEL_CAVE(std::string n, int size, CA_gen_settings cave);
+	LEVEL_CAVE(std::string n = "", CA_gen_settings set, size_t size);
 	~LEVEL_CAVE();
-
-private:
-
 };
 

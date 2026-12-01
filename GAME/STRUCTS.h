@@ -1,16 +1,18 @@
 #pragma once
+#include <Cmath>
+extern const double PI = 3.14159265358979323846;
 struct point_int {
 	int x;
 	int y;
-
 	point_int(int x = 0, int y = 0) : x(x), y(y) {}
-
+	~point_int(){}
 	bool operator==(point_int other) const {
 		return x == other.x && y == other.y;
 	}
 	bool operator!=(point_int other) const {
 		return !(*this == other);
 	}
+
 
 };
 struct point_double {
@@ -19,6 +21,12 @@ struct point_double {
 
 	point_double(double x = 0.0, double y = 0.0) : x(x), y(y) {}
 	point_double(point_int dot) : x(double(dot.x)), y(double(dot.y)) {}
+
+	point_double NewPoint(double radius, double angle)
+	{
+		double rad = angle * (PI / 180.0);
+		return {x+radius*cos(rad),y+radius * sin(rad)};
+	}
 };
 
 struct CA_gen_settings {

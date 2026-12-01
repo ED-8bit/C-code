@@ -7,7 +7,7 @@
 
 using namespace std;
 
-ENTITY::ENTITY(LEVEL& game, point_double pos, string name, int size) : Name(name), Pos(pos), Map(game), Size(size)
+ENTITY::ENTITY(string name) : Name(name)
 {
 	ID = ++ENTs;
 	//cout << "ENTITY: " << Name << " CREATED\n";
@@ -17,7 +17,8 @@ ENTITY::~ENTITY()
 	//cout << "ENTITY: " << Name << " DELETED\n";
 }
 
-CHARACTER::CHARACTER(LEVEL& game, point_double pos, string name, int size, int hp, int dmg, AI_type ai) : ENTITY(game, pos, name, size), HP(hp), DMG(dmg), AI(ai)
+CHARACTER::CHARACTER(LEVEL& game, point_double pos, string name, int size, int hp, int dmg, AI_type ai) : 
+	ENTITY(name), Map(game), Pos(pos), Size(size), HP(hp), DMG(dmg), AI(ai)
 {
 	// cout << "CHARACTER: " << Name << " CREATED\n";
 }
@@ -26,34 +27,26 @@ CHARACTER::~CHARACTER()
 	// cout << "CHARACTER: " << Name << " DELETED\n";
 }
 
+void CHARACTER::setPos(point_double NewPos)
+{
+	if (!getMAP().outBorder(NewPos))
+	{
+		Pos = NewPos;
+	}
+}
+
 bool CHARACTER::isALive() const
 {
 	return HP > 0;
 }
-void CHARACTER::move(Dir dir, int TILE_SIZE)
+void CHARACTER::move(double step, double angle)
 {
 	if (!isALive())
 		return;
-	double newX = Pos.x;
-	double newY = Pos.y;
-	double mapSize = double(getMAP().getSize());
+	point_double newDot = Pos.NewPoint(step, angle);
+	
 
-	switch (dir)
-	{
-	case north: newY = (Pos.y < mapSize - 1) ? Pos.y + 1 : Pos.y; break;
-	case south: newY = (Pos.y > 0) ? Pos.y - 1 : Pos.y; break;
-	case west:  newX = (Pos.x < mapSize - 1) ? Pos.x + 1 : Pos.x; break;
-	case east:  newX = (Pos.x > 0) ? Pos.x - 1 : Pos.x; break;
-	}
 
-	if (newX != Pos.x || newY != Pos.y) {
-		Pos.x = newX;
-		Pos.y = newY;
-		cout << Name << " MOVED to (" << Pos.x << ", " << Pos.y << ")" << endl;
-	}
-	else {
-		cout << Name << " CANT MOVE" << endl;
-	}
 }
 void CHARACTER::takeDamage(int dmg)
 {
@@ -84,11 +77,7 @@ PLAYER::~PLAYER()
 	cout << "PLAYER: " << Name << " DELETED\n";
 }
 
-bool PLAYER::isALive() const
-{
-	return HP > 0;
-}
-void PLAYER::move(Dir dir, int TILE_SIZE) 
+void PLAYER::moveold(dir dir, int TILE_SIZE) 
 {
 	if (!isALive())
 		return;
@@ -171,21 +160,6 @@ void PLAYER::move(Dir dir, int TILE_SIZE)
 		//	break;
 		//}
 	}
-}
-void PLAYER::takeDamage(int dmg) 
-{
-	if (dmg < 0)
-		return;
-	HP -= dmg;
-	if (HP < 0)
-		HP = 0;
-}
-void PLAYER::giveDamage(CHARACTER& enemy) 
-{
-	if ((DMG < 0) || (!isALive()))
-		return;
-	else
-		enemy.takeDamage(DMG);
 }
 bool PLAYER::damage_sub_on_facing()
 {

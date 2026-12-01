@@ -5,7 +5,7 @@
 #include <queue>
 using namespace std;
 
-CA_GEN::CA_GEN(vector<vector<tile>>& GG, int seed, point_int spawn, point_int exit): GEN_Grid(GG), Seed(seed), Spawn(spawn), Exit(exit) { Size = GEN_Grid.size();}
+CA_GEN::CA_GEN(vector<vector<tile>>& GG, int seed, size_t size, point_int& spawn, point_int& exit): GEN_Grid(GG), Seed(seed), Size(size), Spawn(spawn), Exit(exit) {}
 CA_GEN::~CA_GEN(){}
 
 bool CA_GEN::onBorder(point_int Dot) {

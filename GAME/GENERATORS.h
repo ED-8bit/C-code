@@ -6,8 +6,8 @@
 class CA_GEN
 {
 protected:
-	size_t Size;
 	int Seed;
+	size_t Size;
 	std::vector<std::vector<tile>>& GEN_Grid;
 	point_int& Spawn;
 	point_int& Exit;
@@ -29,7 +29,7 @@ protected:
 	void SetOre(int BaseRichness, bool Growing); // Распределяет "богатые" клетки, среди "живых" 
 
 public:
-	CA_GEN(std::vector<std::vector<tile>>& GG, int seed, point_int spawn, point_int exit);
+	CA_GEN(std::vector<std::vector<tile>>& GG, int seed, size_t size, point_int& spawn, point_int& exit);
 	~CA_GEN();
 	
 

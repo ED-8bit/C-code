@@ -215,7 +215,7 @@ public:
 	{
 		Node* NewRoot = new Node(value, root);
 		root = NewRoot;
-		if (last == &root)
+		if (*last == root)
 			last = &NewRoot->next;
 	}
 	void AddBack(T1 value)
@@ -426,9 +426,6 @@ public:
 	}
 };
 
-
-
-
 int main()
 {
 	system("chcp 1251");
@@ -495,8 +492,9 @@ int main()
 			List<string> l2;
 			for (int i : arr1)
 			{
-				l1.AddFront(i);
+				l1.AddBack(i);
 			}
+			l1.Remove(54);
 			l1.Print();
 			break;
 		}
