@@ -38,16 +38,16 @@ public:
 	void set_date(int d, int m, int y)
 	{
 		int maxDays[12] = { 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31 };
-		if (y < 0)
+		if (y < 1)
 			throw InvalidArgument("Год должен быть указан положительным числом\n");
 		else
 			year = y;
 		if (IsHiYear()) maxDays[1] = 29;
-		if (m < 1 && m > 12)
+		if (m < 1 || m > 12)
 			throw InvalidArgument("Месяцы указываются в промежутке от 1 до 12\n");
 		else
 			month = m;
-		if (d < 1 && d > maxDays[m - 1])
+		if (d < 1 || d > maxDays[m - 1])
 			throw InvalidArgument("Указанного дня нет в месяце\n");
 		else
 			day = d;
@@ -80,7 +80,15 @@ int main()
 		{
 		case 1:
 		{
-			
+			try {
+				Date data1;
+				data1.set_date(29, 2, 2000);
+				data1.print();
+			}
+			catch (InvalidArgument& e)
+			{
+				cout << "Ошибка: " << e << '\n';
+			}
 			break;
 		}
 		case 2:
