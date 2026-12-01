@@ -381,6 +381,16 @@ public:
 	}
 };
 
+template<class T>
+class Result
+{
+	T Value;
+	bool Success;
+	string ErrorMessage;
+public:
+	Result(T v): Value(v), Success(true), ErrorMessage(""){}
+	Result(string e): Value(), Success(false), ErrorMessage(e){}
+	~Result(){}
 
 template<class T>
 class Statistics
@@ -425,6 +435,23 @@ public:
 		
 	}
 };
+	friend std::ostream& operator<<(std::ostream& os, const Result<T>& r)
+	{
+		if (r.IsOk()) os << r.GetValue();
+		else           os << r.GetError();
+		return os;
+	}
+};
+
+template<class T>
+Result<T> SafeDivide(T a, T b)
+{
+	if (b == 0.0)
+		return Result<T>("Деление на ноль\n");
+	else
+		return Result<T>(a / b);
+}
+
 
 int main()
 {
