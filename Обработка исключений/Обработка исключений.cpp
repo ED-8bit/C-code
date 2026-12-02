@@ -69,153 +69,209 @@ enum Color
 {
 	none, black, white
 };
-struct ChessPoint{
-	char X;
-	size_t Y;
 
-	ChessPoint(char x = 'A', size_t y = 1): X(toupper(x)), Y(y){}
+struct Point;   
+struct ChessPoint {
+	char X;
+	int Y;   
+
+	ChessPoint(char x = 'A', int y = 1) : X(toupper(x)), Y(y) {}
+	ChessPoint(Point point);   
+
+	bool operator==(const ChessPoint& other) const
+	{
+		return X == other.X && Y == other.Y;
+	}
 };
 struct Point {
-	size_t X;
-	size_t Y;
+	int X;
+	int Y;
 
-	Point(size_t x = 0, size_t y = 0) : X(x), Y(y) {}
+	Point(int x = 0, int y = 0) : X(x), Y(y) {}
+	Point(ChessPoint chesspoint);   
+
+	bool operator==(const Point& other) const
+	{
+		return X == other.X && Y == other.Y;
+	}
 };
+Point coord(ChessPoint chesspoint)
+{
+	Point res;
+	res.X = chesspoint.X - 'A';   
+	res.Y = 8 - chesspoint.Y;     
+	return res;
+}
+ChessPoint coord(Point point)
+{
+	ChessPoint res;
+	res.X = point.X + 'A';
+	res.Y = 8 - point.Y;          
+	return res;
+}
+ChessPoint::ChessPoint(Point point) { *this = coord(point); }
+Point::Point(ChessPoint chesspoint) { *this = coord(chesspoint); }
+bool onBoardPoint(ChessPoint point) {
+	Point dot(point);
+	return !(dot.X < 0 || dot.Y < 0 || dot.X >= 8 || dot.Y >= 8);
+}
 
+class ChessBoard;   
 class Figure
 {
-	ChessBoard &board;
+protected:
+	ChessBoard& board;
 	Color team;
 	ChessPoint point;
 public:
-	Figure(ChessBoard &b, Color t, ChessPoint p): board(b), team(t), point(p) {}
-	~Figure(){}
-	Color getColor() {
-		return team;
-	}
-	virtual void move() = 0;
-
+	Figure(ChessBoard& b, Color t, ChessPoint p) : board(b), team(t), point(p) {}
+	virtual ~Figure() {}
+	Color getColor() { return team; }
+	virtual char symbol() { return '?'; }   
+	// Проверяет ход и при успехе запоминает новую позицию, при ошибке бросает const char*
+	virtual void move(ChessPoint chesspoint) = 0;
 };
 class King : public Figure
 {
 public:
 	King(ChessBoard& b, Color t, ChessPoint p) : Figure(b, t, p) {}
-	~King() {}
-	void move() override
-	{
-
-	}
-
-
+	void move(ChessPoint) override { throw "Ход этой фигуры не реализован"; }
+	char symbol() override { return team == white ? 'K' : 'k'; }
 };
 class Queen : public Figure
 {
 public:
 	Queen(ChessBoard& b, Color t, ChessPoint p) : Figure(b, t, p) {}
-	~Queen() {}
-	void move() override
-	{
-
-	}
-
-
-};
-class Elefant : public Figure
-{
-public:
-	Elefant(ChessBoard &b, Color t, ChessPoint p): Figure(b, t, p){}
-	~Elefant(){}
-	void move() override
-	{
-
-	}
-
-
+	void move(ChessPoint) override { throw "Ход этой фигуры не реализован"; }
 };
 class Knight : public Figure
 {
 public:
 	Knight(ChessBoard& b, Color t, ChessPoint p) : Figure(b, t, p) {}
-	~Knight() {}
-	void move() override
-	{
-
-	}
-
-
+	void move(ChessPoint) override { throw "Ход этой фигуры не реализован"; }
 };
 class Tower : public Figure
 {
 public:
 	Tower(ChessBoard& b, Color t, ChessPoint p) : Figure(b, t, p) {}
-	~Tower() {}
-	void move() override
-	{
-
-	}
-
-
+	void move(ChessPoint) override { throw "Ход этой фигуры не реализован"; }
 };
 class Pawn : public Figure
 {
 public:
 	Pawn(ChessBoard& b, Color t, ChessPoint p) : Figure(b, t, p) {}
-	~Pawn() {}
-	void move() override
-	{
-
-	}
-
-
+	void move(ChessPoint) override { throw "Ход этой фигуры не реализован"; }
+	char symbol() override { return team == white ? 'P' : 'p'; }
+};
+class Bishop : public Figure   
+{
+public:
+	Bishop(ChessBoard& b, Color t, ChessPoint p) : Figure(b, t, p) {}
+	char symbol() override { return team == white ? 'B' : 'b'; }
+	void move(ChessPoint destination) override;   
 };
 
 class ChessBoard
 {
-	unique_ptr<Figure> Grid[8][8];
-	//  - # - # - # - #
-	//  # - # - # - # -
-	//  - # - # - # - #
-	//  # - # - # - # -
-	//  - # - # - # - #
-	//  # - # - # - # -
-	//  - # - # - # - #
-	//  # - # - # - # -
-	Point coord(ChessPoint chesspoint)
+protected:
+	unique_ptr<Figure> Grid[8][8];   
+	void CheckBishops()
 	{
-		Point res;
-		res.X = chesspoint.X - 65;
-		res.Y = 8 - chesspoint.Y;
-		return res;
+		bool seen[3][2] = {};  
+		for (int x = 0; x < 8; x++)
+			for (int y = 0; y < 8; y++)
+			{
+				if (!Grid[x][y]) continue;
+				if (typeid(*Grid[x][y]) != typeid(Bishop)) continue;
+				int team = Grid[x][y]->getColor();
+				int cell = CellColor(ChessPoint(Point(x, y))) == white ? 0 : 1;
+				if (seen[team][cell])
+					throw "Два слона одной команды стоят на клетках одного цвета";
+				seen[team][cell] = true;
+			}
 	}
+public:
+
 	Color FigureOnCell(ChessPoint point) {
-		Point dot = coord(point);
-		Color fig = Grid[dot.X][dot.Y].get()->getColor();
-		if (fig == NULL)
-			return none;
-		return fig;
+		Point dot(point);
+		if (Grid[dot.X][dot.Y])
+			return Grid[dot.X][dot.Y]->getColor();
+		return none;
 	}
 	Color CellColor(ChessPoint point)
 	{
-		Point dot = coord(point);
-		if (dot.X % 2 != 0 && dot.Y % 2 != 0)
-			return black;
-		else
-			return white;
+		Point dot(point);
+		return (dot.X + dot.Y) % 2 == 0 ? white : black;
 	}
-public:
-	ChessBoard()
+
+	ChessBoard(ChessPoint whiteBishop2 = ChessPoint('F', 1))
 	{
-		GridInit();
+		GridInit(whiteBishop2);
+		CheckBishops();   
 	}
-	~ChessBoard(){}
-	void GridInit() {
-		Grid[2][0] = make_unique<Elefant>(this, black, ChessPoint{ 8, 'C' });
-		Grid[5][0] = make_unique<Elefant>(this, black, ChessPoint{ 8,'F' });
-		Grid[2][7] = make_unique<Elefant>(this, white, ChessPoint{ 1,'C' });
-		Grid[5][7] = make_unique<Elefant>(this, white, ChessPoint{ 1,'F' });
+	void GridInit(ChessPoint whiteBishop2) {
+		Grid[2][0] = make_unique<Bishop>(*this, black, ChessPoint('C', 8));
+		Grid[5][0] = make_unique<Bishop>(*this, black, ChessPoint('F', 8));
+		Grid[2][7] = make_unique<Bishop>(*this, white, ChessPoint('C', 1));
+		Grid[3][7] = make_unique<King>(*this, white, ChessPoint('D', 1));
+		Grid[3][4] = make_unique<Pawn>(*this, black, ChessPoint('D', 4));
+		Point p(whiteBishop2);
+		Grid[p.X][p.Y] = make_unique<Bishop>(*this, white, whiteBishop2);
 	}
-	
+	void step(string from, string to)
+	{
+		if (from.size() != 2 || to.size() != 2)
+			throw "Клетка должна быть записана как буква и цифра";
+		ChessPoint a(from[0], from[1] - '0');   
+		ChessPoint b(to[0], to[1] - '0');
+		if (!onBoardPoint(a)) throw "Исходной клетки нет на доске";
+		if (!onBoardPoint(b)) throw "Клетки назначения нет на доске";
+
+		Point pa(a), pb(b);
+		if (!Grid[pa.X][pa.Y]) throw "В исходной клетке нет фигуры";
+
+		Grid[pa.X][pa.Y]->move(b);  
+
+		Grid[pb.X][pb.Y] = std::move(Grid[pa.X][pa.Y]);
+	}
+	void print()
+	{
+		for (int y = 0; y < 8; y++)
+		{
+			cout << 8 - y << " ";
+			for (int x = 0; x < 8; x++)
+				cout << (Grid[x][y] ? Grid[x][y]->symbol() : '-') << ' ';
+			cout << "\n";
+		}
+		cout << "  a b c d e f g h\n";
+	}
 };
+
+void Bishop::move(ChessPoint destination)
+{
+	if (destination == point)
+		throw "Фигура уже стоит на этой клетке";
+	if (!onBoardPoint(destination))
+		throw "Клетки назначения нет на доске";
+
+	Point cur(point), next(destination);
+	int ddx = next.X - cur.X, ddy = next.Y - cur.Y; // расстояние по осям
+	if (abs(ddx) != abs(ddy))
+		throw "Слон ходит только по диагонали";
+
+	int dx = ddx > 0 ? 1 : -1;   
+	int dy = ddy > 0 ? 1 : -1;  
+	
+	for (int x = cur.X + dx, y = cur.Y + dy; x != next.X; x += dx, y += dy)
+		if (board.FigureOnCell(ChessPoint(Point(x, y))) != none)
+			throw "На пути слона стоит фигура";
+
+	if (board.FigureOnCell(destination) == team)
+		throw "Клетка назначения занята своей фигурой";
+
+	point = destination;   
+}
+
 
 
 
@@ -250,7 +306,33 @@ int main()
 		}
 		case 2:
 		{
-			
+			system("cls");
+			try {
+				cout << "\n\n";
+				ChessBoard board(ChessPoint('F', 1));
+				for (int x = 0; x < 5; x++)
+				{
+					try
+					{
+						board.print();
+						string f, t;
+						cout << "Введите ваш ход: \nОт ";
+						cin >> f; cout << "К  "; cin >> t;
+						system("cls");
+						board.step(f, t);
+						cout << "\n\n";
+					}
+					catch (const char* msg)
+					{
+						cout << "Ошибка: " << msg << "\n\n";
+					}
+				}
+			}
+			catch (const char* msg)
+			{
+				system("cls");
+				cout << "Ошибка инициализации: " << msg << "\n\n";
+			}
 			break;
 		}
 		case 3:
