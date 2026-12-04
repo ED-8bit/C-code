@@ -1,5 +1,7 @@
 ﻿#include <iostream>
 #include <vector>
+#include <stdexcept>
+#include <string>
 using namespace std;
 
 class Error
@@ -66,6 +68,7 @@ public:
 	}
 };
 
+
 enum Color
 {
 	none, black, white, pink, yellow, red, green, blue
@@ -115,7 +118,6 @@ bool onBoardPoint(ChessPoint point) {
 	Point dot(point);
 	return !(dot.X < 0 || dot.Y < 0 || dot.X >= 8 || dot.Y >= 8);
 }
-
 class ChessBoard;   
 class Figure
 {
@@ -270,6 +272,7 @@ void Bishop::move(ChessPoint destination)
 	point = destination;   
 }
 
+
 class MagicFlower
 {
 	int size;
@@ -369,6 +372,148 @@ MagicFlower MFC(int n, Color c)
 }
 
 
+class WaterFinished : public exception
+{
+
+public:
+	WaterFinished(){}
+	~WaterFinished(){}
+
+	const char* what() const noexcept override
+	{
+		return "Вода закончилась ";
+	}
+};
+class DoorOpened : public exception
+{
+
+public:
+	DoorOpened() {}
+	~DoorOpened() {}
+
+	const char* what() const noexcept override
+	{
+		return "Дверь стиралки открыта ";
+	}
+};
+class WrongObjecctInside : public exception
+{
+
+public:
+	WrongObjecctInside() {}
+	~WrongObjecctInside() {}
+
+	const char* what() const noexcept override
+	{
+		return "Внутри стиралки посторонний объект ";
+	}
+};
+
+class WashingMachine
+{
+
+public:
+	WashingMachine(){}
+	~WashingMachine(){}
+
+	void wash()
+	{
+		int res = rand() % 4;
+		switch (res)
+		{
+		case 0:
+			cout << "Стирка прошла успешно ";
+			break;
+
+		case 1:
+			throw WaterFinished();
+			break;
+
+		case 2:
+			throw DoorOpened();
+			break;
+
+		case 3:
+			throw WrongObjecctInside();
+			break;
+		default:
+			return;
+		}
+
+	}
+};
+
+
+class LibraryException : public exception
+{
+protected:
+	string err;
+public:
+	LibraryException(string e) { err = e; }
+	~LibraryException(){}
+	const char* what() const noexcept override
+	{
+		return err.c_str();
+	}
+};
+class BookNotFoundException : public LibraryException
+{
+
+public:
+	BookNotFoundException(): LibraryException("Книга с таким названием не найдена в каталоге "){}
+	~BookNotFoundException(){}
+
+};
+class BookAlreadyCheckedOutException : public LibraryException
+{
+
+public:
+	BookAlreadyCheckedOutException() : LibraryException("Книга уже выдана другому читателю ") {}
+	~BookAlreadyCheckedOutException(){}
+
+};
+
+class Library
+{
+
+public:
+	Library(){}
+	~Library(){}
+
+	void CheckOutBook(string title)
+	{
+		if (title == "Муму")
+			cout << "Книга есть в библиотеке \n";
+		else if (title == "Война и мир")
+			throw BookAlreadyCheckedOutException();
+		else
+			throw BookNotFoundException();
+	}
+};
+
+void printINT(string input)
+{
+	try
+	{
+		size_t pos = 0;
+		int number = stoi(input, &pos);
+		if (pos != input.length()) {
+			throw std::invalid_argument("обнаружены лишние символы после числа ");
+		}
+		cout << "Получено число: " << number << '\n';
+	}
+	catch (invalid_argument& e)
+	{
+		cerr << "Ошибка: Строка не является числом (" << e.what() << ")\n";
+	}
+	catch (out_of_range& e)
+	{
+		cerr << "Ошибка: Число выходит за пределы int (" << e.what() << ")\n";
+	}
+}
+
+
+
 int main()
 {
 	system("chcp 1251");
@@ -453,17 +598,49 @@ int main()
 		}
 		case 4:
 		{
-			
+			WashingMachine machine;
+			try
+			{
+				machine.wash();
+				cout << '\n';
+			}
+			catch (exception& e)
+			{
+				cerr << "Ошибка: " << e.what() << '\n';
+			}
 			break;
 		}
 		case 5:
 		{
-			
+			Library lib;
+				while (true)
+				{
+					try
+					{
+						string name;
+						cout << "Введите название книги: "; getline(cin >> ws, name);
+						lib.CheckOutBook(name);
+					}
+					//catch (BookNotFoundException& e)
+					//{
+					//	cerr << "Ошибка: " << e.what() << '\n';
+					//}
+					//catch (BookAlreadyCheckedOutException& e)
+					//{
+					//	cerr << "Ошибка: " << e.what() << '\n';
+					//}
+					catch (LibraryException& e)
+					{
+						cerr << "Ошибка: " << e.what() << '\n';
+					}
+				}
 			break;
 		}
 		case 6:
-
+		{
+			printINT("123abc");
 			break;
+		}
 		case 0:
 			return 0;
 		}
