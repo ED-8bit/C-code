@@ -1,4 +1,5 @@
 ﻿#include <iostream>
+#include <vector>
 using namespace std;
 
 class Error
@@ -67,9 +68,8 @@ public:
 
 enum Color
 {
-	none, black, white
-};
-
+	none, black, white, pink, yellow, red, green, blue
+}; 
 struct Point;   
 struct ChessPoint {
 	char X;
@@ -128,7 +128,6 @@ public:
 	virtual ~Figure() {}
 	Color getColor() { return team; }
 	virtual char symbol() { return '?'; }   
-	// Проверяет ход и при успехе запоминает новую позицию, при ошибке бросает const char*
 	virtual void move(ChessPoint chesspoint) = 0;
 };
 class King : public Figure
@@ -246,7 +245,6 @@ public:
 		cout << "  a b c d e f g h\n";
 	}
 };
-
 void Bishop::move(ChessPoint destination)
 {
 	if (destination == point)
@@ -272,8 +270,103 @@ void Bishop::move(ChessPoint destination)
 	point = destination;   
 }
 
+class MagicFlower
+{
+	int size;
+	Color color;
+	static int WhiteCount;
+	static int PinkCount;
+	void incrementCount(Color c)
+	{
+		switch (c)
+		{
+		case white:
+			++WhiteCount;
+			break;
+		case pink:
+			++PinkCount;
+			break;
+		}
+	}
+	void decrementCount(Color c)
+	{
+		switch (c)
+		{
+		case white:
+			--WhiteCount;
+			break;
+		case pink:
+			--PinkCount;
+			break;
+		}
+	}
+public:
+	MagicFlower(int s, Color c) : size(s)
+	{
+		if (c == white || c == pink)
+			color = c;
+		else
+			color = (PinkCount > WhiteCount) ? white : pink;
+		incrementCount(color);
+	}
+	~MagicFlower()
+	{
+		decrementCount(color);
+	}
+	MagicFlower(const MagicFlower& other) : size(other.size), color(other.color) {
+		incrementCount(color);
+	}
 
+	MagicFlower& operator=(const MagicFlower& other) {
+		if (this != &other) {
+			decrementCount(color);
+			size = other.size;
+			color = other.color;
+			incrementCount(color);
+		}
+		return *this;
+	}
+	void print()
+	{
+		cout << size << " лепестков ";
+		switch (color)
+		{
+		case white:
+			cout << "белого ";
+			break;
+		case pink:
+			cout << "розового ";
+			break;
+		}
+		cout << " цвета\n";
+	}
+};
+int MagicFlower::WhiteCount = 0;
+int MagicFlower::PinkCount = 0;
+bool isPerfectNumber(int n)
+{
+	if (n < 1)
+		throw InvalidArgument("Количество лепестков не может быть меньше 1 ");
 
+	int SumOfDels = 0;
+	for (int i = n - 1; i > 0; i--)
+	{
+		if (n % i == 0)
+			SumOfDels += i;
+	}
+	return (SumOfDels == n) ? true : false;
+
+}
+MagicFlower MFC(int n, Color c)
+{
+	if (isPerfectNumber(n))
+	{
+		MagicFlower res(n, c);
+		return res;
+	}
+	else
+		throw InvalidArgument("Указанное число лепестков несовершенно ");
+}
 
 
 int main()
@@ -337,7 +430,25 @@ int main()
 		}
 		case 3:
 		{
-			
+			try
+			{
+				MagicFlower r1 = MFC(6, white);
+				MagicFlower r2 = MFC(28, pink);
+				MagicFlower r3 = MFC(6, pink);
+				MagicFlower r4 = MFC(28, black);
+				MagicFlower r5 = MFC(28, black);
+				MagicFlower r6 = MFC(496, black);
+				r1.print();
+				r2.print();
+				r3.print();
+				r4.print();
+				r5.print();
+				r6.print();
+			}
+			catch (InvalidArgument msg)
+			{
+				cout << "Ошибка: " << msg;
+			}
 			break;
 		}
 		case 4:
