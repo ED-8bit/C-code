@@ -578,7 +578,7 @@ int main()
 			try
 			{
 				MagicFlower r1 = MFC(6, white);
-				MagicFlower r2 = MFC(28, pink);
+				MagicFlower r2 = MFC(27, pink);
 				MagicFlower r3 = MFC(6, pink);
 				MagicFlower r4 = MFC(28, black);
 				MagicFlower r5 = MFC(28, black);
@@ -621,14 +621,14 @@ int main()
 						cout << "Введите название книги: "; getline(cin >> ws, name);
 						lib.CheckOutBook(name);
 					}
-					//catch (BookNotFoundException& e)
-					//{
-					//	cerr << "Ошибка: " << e.what() << '\n';
-					//}
-					//catch (BookAlreadyCheckedOutException& e)
-					//{
-					//	cerr << "Ошибка: " << e.what() << '\n';
-					//}
+					catch (BookNotFoundException& e)
+					{
+						cerr << "Ошибка: " << e.what() << '\n';
+					}
+					catch (BookAlreadyCheckedOutException& e)
+					{
+						cerr << "Ошибка: " << e.what() << '\n';
+					}
 					catch (LibraryException& e)
 					{
 						cerr << "Ошибка: " << e.what() << '\n';
