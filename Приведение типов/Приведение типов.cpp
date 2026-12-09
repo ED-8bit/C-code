@@ -1,6 +1,8 @@
 ﻿#include <iostream>
 #include <string>
+#include <vector>
 #include <stdexcept>
+#include <cstdint>
 #include <Windows.h>
 using namespace std;
 
@@ -241,12 +243,144 @@ void task2() {
 }
 
 
+class Employee
+{
+protected:
+	string name;
+public:
+	Employee(const string& name) : name(name) {}
+	virtual ~Employee() {}
+	virtual double CalculateSalary() = 0;
+	virtual void printInfo() = 0;
+};
+class Manager : public Employee
+{
+protected:
+	double salary;
+	double bonus;
+public:
+	Manager(const string& name, double salary, double bonus)
+		: Employee(name), salary(salary), bonus(bonus) {
+	}
+	double CalculateSalary() override
+	{
+		return salary + bonus;
+	}
+	void printInfo() override
+	{
+		cout << "| Manager: " << name << " | Salary: " << salary << " | Bonus: " << bonus << " | TotalSalary: " << CalculateSalary() << " |";
+	}
+};
+class Worker : public Employee
+{
+protected:
+	double hourlyRate;
+	double hours;
+public:
+	Worker(const string& name, double hourlyRate, double hours)
+		: Employee(name), hourlyRate(hourlyRate), hours(hours) {
+	}
+	double CalculateSalary() override
+	{
+		return hourlyRate * hours;
+	}
+	void printInfo() override
+	{
+		cout << "| Worker: " << name << " | HourlyRate: " << hourlyRate << " | Hours: " << hours << " | TotalSalary: " << CalculateSalary() << " |";
+	}
+};
+Employee* HireEmployee()
+{
+	int emp = rand() % 6;
+	switch (emp)
+	{
+	case 0:
+	case 1:
+	case 2:
+	case 3:
+		return dynamic_cast<Employee*>(new Manager("Effectiency Manager", rand()*20.4, rand() % 700 * 100));
+	case 4:
+		return dynamic_cast<Employee*>(new Worker("Worker", rand() % 500, rand() % 200));
+	case 5:
+		return dynamic_cast<Employee*>(new Worker("Worker", rand() % 200, rand() % 500));
+	default:
+		return nullptr;
+	}
+}
 void task3() {
+	Employee* staff[20];
+	vector<Manager*> managers;
+	vector<Worker*> workers;
+	for (Employee *&emp : staff)
+	{
+		emp = HireEmployee();
+		if (dynamic_cast<Manager*>(emp))
+		{
+			managers.push_back(dynamic_cast<Manager*>(emp));
+		}
+		else if (dynamic_cast<Worker*>(emp))
+		{
+			workers.push_back(dynamic_cast<Worker*>(emp));
+		}
+	}
+	for (Worker* w : workers)
+	{
+		w->printInfo();
+		cout << '\n';
+	}
+	for (Manager* m : managers)
+	{
+		m->printInfo();
+		cout << '\n';
+	}
 
+	system("pause");
+	for (Employee* emp : staff)
+	{
+		delete emp;
+	}
+	system("cls");
+}
+
+
+void LegacyUpper(char* s)
+{
+	for (int i = 0; s[i]; i++)
+		s[i] = toupper(s[i]);
 }
 void task4() {
+	char realBuffer[6] = {'H', 'e', 'l', 'l', 'o', '\0'};
+	const char* readOnlyView = realBuffer;
+	LegacyUpper(const_cast<char*>(readOnlyView));
+	cout << readOnlyView << '\n';
 
+	system("pause");
+	system("cls");
+}
+
+
+double SafeAverage(int arr[], int size)
+{
+	int sum = 0;
+	for (int i = 0; i < size; i++)
+	{
+		sum += arr[i];
+	}
+	return sum / static_cast<double>(size);
+}
+intptr_t GetAddressAsNumber(const void* p)
+{
+	return reinterpret_cast<intptr_t>(p);
 }
 void task5() {
+	int arr[10] = {4, 6, 2, 7, 3, 8, 1, 5, 9, 0};
+	double average = SafeAverage(arr, 10);
+	cout <<  average << '\n';
+	cout << GetAddressAsNumber(&average) << '\n';
 
+	//int example = 4;
+	//reinterpret_cast<double>(example);
+	
+	system("pause");
+	system("cls");
 }

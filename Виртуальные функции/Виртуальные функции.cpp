@@ -235,6 +235,7 @@ public:
 	Employee(const string& name) : name(name) {}
 	virtual ~Employee() {}
 	virtual double CalculateSalary() = 0;
+	virtual void printInfo() = 0;
 };
 class Manager : public Employee
 {
@@ -249,6 +250,10 @@ public:
 	{
 		return salary+bonus;
 	}
+	void printInfo() override
+	{
+		cout << "Manager: " << name << " Salary: " << salary << " Bonus: " << bonus;
+	}
 };
 class Worker : public Employee
 {
@@ -262,6 +267,10 @@ public:
 	double CalculateSalary() override
 	{
 		return hourlyRate*hours;
+	}
+	void printInfo() override
+	{
+		cout << "Worker: " << name << " HourlyRate: " << hourlyRate << " Hours: " << hours;
 	}
 };
 
