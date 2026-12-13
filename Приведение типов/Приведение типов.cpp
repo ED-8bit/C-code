@@ -219,6 +219,7 @@ Media* CreateContent() {
 	}
 }
 void task2() {
+	cout << "** Плейлист **\n\n";
 	Media* playlist[10];
 	for (Media*& m : playlist)
 	{
@@ -226,12 +227,12 @@ void task2() {
 	}
 	for (Media* m : playlist)
 	{
-		m->Play();
-		//if (dynamic_cast<AudioTrack*>(m))
-		//{
-		//	m->PrintInfo();
-		//	cout << '\n';
-		//}	
+		//m->Play();
+		if (dynamic_cast<AudioTrack*>(m))
+		{
+			m->PrintInfo();
+			cout << '\n';
+		}	
 	}
 
 
@@ -308,6 +309,7 @@ Employee* HireEmployee()
 	}
 }
 void task3() {
+	cout << "** Корпорация **\n\n";
 	Employee* staff[20];
 	vector<Manager*> managers;
 	vector<Worker*> workers;
@@ -349,6 +351,7 @@ void LegacyUpper(char* s)
 		s[i] = toupper(s[i]);
 }
 void task4() {
+	cout << "** const_cast **\n\n";
 	char realBuffer[6] = {'H', 'e', 'l', 'l', 'o', '\0'};
 	const char* readOnlyView = realBuffer;
 	LegacyUpper(const_cast<char*>(readOnlyView));
@@ -373,6 +376,7 @@ intptr_t GetAddressAsNumber(const void* p)
 	return reinterpret_cast<intptr_t>(p);
 }
 void task5() {
+	cout << "** reinterpret_cast **\n\n";
 	int arr[10] = {4, 6, 2, 7, 3, 8, 1, 5, 9, 0};
 	double average = SafeAverage(arr, 10);
 	cout <<  average << '\n';
