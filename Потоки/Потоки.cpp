@@ -96,7 +96,7 @@ public:
 	txtFile& operator<<(const T& value)
 	{
 		checkExists();
-		ofstream f(filename, ios::app);
+		ofstream f(filename, ios::in | ios::out);
 		if (!f.is_open())
 			throw runtime_error("Не удалось открыть файл для записи");
 		f.seekp(writePos);
@@ -142,10 +142,47 @@ public:
 			throw runtime_error("Не удалось открыть файл для чтения");
 		return string(istreambuf_iterator<char>(f), istreambuf_iterator<char>());
 	}
+	void reverse()
+	{
+		string temp = readAll();
+		for (size_t i = 0; i < temp.size() / 2; i++)
+		{
+			swap(temp[i], temp[temp.size() - 1 - i]);
+		}
+		ofstream f(filename, ios::out | ios::trunc);
+		if (!f.is_open())
+			throw runtime_error("Не удалось открыть файл для инвертирования содержимого");
+		f << temp;
+		writePos = f.tellp();
+	}
+	void onespace()
+	{
+		string temp = readAll();
+		size_t s = temp.size();
+		for (size_t i = 0; temp[i]; i++)
+		{
+			if (isspace(temp[i]) && isspace(temp[i + 1]))
+			{
+				for (size_t d = i + 1; d < temp.size() - 1; d++)
+				{
+					temp[d] = temp[d + 1];
+				}
+				i--;
+				s--;
+			}
+		}
+		temp.resize(s);
+		ofstream f(filename, ios::out | ios::trunc);
+		if (!f.is_open())
+			throw runtime_error("Не удалось открыть файл для удаления лишних пробелов");
+		f << temp;
+		writePos = f.tellp();
+	}
+
 
 	friend ostream& operator<<(ostream& out, const txtFile& f)
 	{
-		cout << f.readAll() << '\n';
+		cout << f.filename << ":\n" << f.readAll() << '\n';
 		return out;
 	}
 };
@@ -347,17 +384,16 @@ void task1(txtFile& f1) {
 			inum.PrintInum(inum::alg); cout << " | Модуль: " << inum.Module();
 			cout << '\n';
 		}
-		cout << '\n';
-		system("pause");
-		system("cls");
-		f1.clear();
 	}
 	catch (exception& e)
 	{
 		cerr << "Ошибка: " << e.what() << '\n';
 		Sleep(pausetime);
 	}
-	
+	cout << '\n';
+	system("pause");
+	system("cls");
+	f1.clear();
 
 }
 
@@ -390,6 +426,7 @@ void task2(txtFile& f2) {
 	cout << a;
 
 	system("pause");
+	f2.clear();
 	system("cls");
 }
 
@@ -440,22 +477,189 @@ void task3(txtFile& f3) {
 	cout << fs << 42.4534554 << '\n';
 
 	system("pause");
+	f3.clear();
 	system("cls");
 }
 
 
 void task4(txtFile& f4) {
-
+	try
+	{
+		string text("Hello world\nHave a nice day :)");
+		f4 << text;
+		f4.reverse();
+		cout << f4;
+	}
+	catch (exception& e)
+	{
+		cerr << "Ошибка: " << e.what() << '\n';
+		Sleep(pausetime);
+	}
+	system("pause");
+	f4.clear();
+	system("cls");
 }
 
 
 void task5(txtFile& f5) {
-
+	try
+	{
+		string text("Hello     world\n   Have    a     nice day    :)");
+		f5 << text;
+		f5.onespace();
+		cout << f5;
+	}
+	catch (exception& e)
+	{
+		cerr << "Ошибка: " << e.what() << '\n';
+		Sleep(pausetime);
+	}
+	system("pause");
+	f5.clear();
+	system("cls");
 }
 
 
-void task6(txtFile& f6) {
+class Date
+{
+private:
+	int day;
+	int month;
+	int year;
+public:
+	Date(int d = 1, int m = 1, int y = 2000) { set_date(d, m, y); }
+	~Date() {}
+	bool IsHiYear()
+	{
+		return ((year % 4 == 0 && year % 100 != 0) || (year % 400 == 0));
+	}
+	void set_date(int d, int m, int y)
+	{
+		if (y < 1)
+			throw invalid_argument("Год должен быть указан положительным числом\n");
+		if (m < 1 || m > 12)
+			throw invalid_argument("Месяцы указываются в промежутке от 1 до 12\n");
 
+		int maxDays[12] = { 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31 };
+		if (IsHiYear()) maxDays[1] = 29;
+		if (d < 1 || d > maxDays[m - 1])
+			throw invalid_argument("Указанного дня нет в месяце\n");
+
+		day = d; month = m; year = y;
+	}
+	void print()
+	{
+		if (day > 9) cout << day;
+		else cout << '0' << day;
+		cout << '.';
+		if (month > 9) cout << month;
+		else cout << '0' << month;
+		cout << '.';
+		cout << year;
+	}
+	string getdate() const
+	{
+		string temp;
+		if (day > 9) temp += to_string(day);
+		else temp += ('0' + to_string(day));
+		temp += '.';
+		if (month > 9) temp += to_string(month);
+		else temp += ('0' + to_string(month));
+		temp += '.';
+		temp += to_string(year);
+
+		return temp;
+	}
+
+	friend ostream& operator<<(ostream& d, const Date& ob)
+	{
+		d << ob.getdate();
+		return d;
+	}
+	friend istream& operator>>(istream& id, Date& ob)
+	{
+		int d, m, y;
+		id >> d >> m >> y;
+		id.ignore();
+		ob.set_date(d, m, y);
+		return id;
+	}
+
+	int getDay() const
+	{
+		return day;
+	}
+	int getMonth() const 
+	{
+		return month;
+	}
+	int getYear() const
+	{
+		return year;
+	}
+};
+class Product
+{
+	int ID = -1;
+	string Supllier = "";
+	string Name = "";
+	int Count = 0;
+	int Price = 0;
+	Date Reception = Date{1, 1, 2000};
+	Date Expiration = Date{ 1,1,2000 };
+public:
+	Product(int i, string s, string n, int c, int p, Date r, Date e): ID(i), Supllier(s), Name(n), Count(c), Price(p), Reception(r), Expiration(e){}
+	Product(){}
+	~Product(){}
+
+	friend ostream& operator<<(ostream& out, const Product& ob)
+	{
+		out << ob.ID << ';' << ob.Supllier << ';' << ob.Name << ';'
+			<< ob.Count << ';' << ob.Price << ';';
+		out << ob.Reception.getDay() << ' ' << ob.Reception.getMonth() << ' ' << ob.Reception.getYear() << ';';
+		out << ob.Expiration.getDay() << ' ' << ob.Expiration.getMonth() << ' ' << ob.Expiration.getYear() << ";\n";
+		return out;
+	}
+	friend istream& operator>>(istream& in, Product& ob)
+	{
+		char trashcan;
+		int d, m, y;
+		in >> ob.ID >> trashcan;
+		getline(in, ob.Supllier, ';');
+		getline(in, ob.Name, ';');
+		in >> ob.Count >> trashcan >> ob.Price >> trashcan;
+		in >> d >> m >> y >> trashcan;
+		ob.Reception.set_date(d, m, y);
+		in >> d >> m >> y >> trashcan;
+		ob.Expiration.set_date(d, m, y);
+		return in;
+	}
+
+};
+
+void task6(txtFile& f6) {
+	try
+	{
+		Product prod1(9, "Веселый молочник", "Бидон молока", 50, 500, Date{ 15, 12, 2026 }, Date{ 31, 12, 2045 });
+		Product prod2(10, "Веселый молочник", "Ящик сметаны", 25, 100, Date{ 15, 12, 2026 }, Date{ 31, 12, 2045 });
+		Product prod3(9, "Простоквашино", "Ящик йогуртов", 100, 150, Date{ 15, 12, 2026 }, Date{ 31, 12, 2045 });
+		Product prod4;
+		Product prod5;
+		Product prod6;
+		f6 << prod1 << prod2 << prod3;
+		cout << f6;
+		cout << '\n';
+		f6 >> prod4 >> prod5 >> prod6;
+		cout << prod4 << prod5 << prod6;
+	}
+	catch (exception& e)
+	{
+		cerr << "Ошибка: " << e.what() << '\n';
+		Sleep(pausetime);
+	}
+	system("pause");
+	f6.clear();
+	system("cls");
 }
 
 
