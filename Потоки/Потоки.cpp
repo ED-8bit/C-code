@@ -60,16 +60,14 @@ class txtFile
 	streampos readPos = 0;
 	streampos writePos = 0;
 
-	void checkExists() const
-	{
-		if (!filesystem::exists(filename))
-			throw runtime_error("Файл был удален вне объекта");
-	}
+	
 public:
 	txtFile(string n) : filename(n + ".txt")
 	{
-		if (filesystem::exists(filename))
-			throw invalid_argument("Файл уже существует");
+		try
+		{
+			if (filesystem::exists(filename))
+				throw invalid_argument("Файл уже существует");
 		else
 		{
 			ofstream f(filename);
@@ -80,16 +78,54 @@ public:
 				cout << "Файл " << filename << " создан\n";
 			}
 		}
-
+		}
+		catch (invalid_argument& e)
+		{
+			cout << "Ошибка создания файла: " << e.what() << '\n';
+		}
 	}
 	txtFile(const txtFile&) = delete;
 	txtFile& operator=(const txtFile&) = delete;
 	~txtFile() noexcept(false)
 	{
-		if (filesystem::remove(filename))
-			cout << "Файл " << filename << " удалён\n";
-		else
-			throw invalid_argument("Файл был удален или недоступен");
+		try
+		{
+			if (filesystem::remove(filename))
+				cout << "Файл " << filename << " удалён\n";
+			else
+				throw invalid_argument("Файл был удален или недоступен");
+		}
+		catch (invalid_argument& e)
+		{
+			cout << "Ошибка при удалении файла: " << e.what() << '\n';
+		}
+	}
+	void checkExists() const
+	{
+		if (!filesystem::exists(filename))
+			throw runtime_error("Файл был удален вне объекта");
+	}
+
+	string getFilename()
+	{
+		return filename;
+	}
+	streampos getReadPos()
+	{
+		return readPos;
+	}
+	streampos getWritePos()
+	{
+		return writePos;
+	}
+
+	void setReadPos(streampos r)
+	{
+		readPos = r;
+	}
+	void setWritePos(streampos w)
+	{
+		writePos = w;
 	}
 
 	template <typename T> //Запись
@@ -597,6 +633,67 @@ public:
 	{
 		return year;
 	}
+
+	bool operator==(const Date& other)
+	{
+		if (this->year != other.year ||
+			this->month != other.month ||
+			this->day != other.day)
+			return false;
+		return true;
+	}
+	bool operator<(const Date& other)
+	{
+		if (this->year > other.year)
+			return false;
+		else if (this->year < other.year)
+			return true;
+		else
+		{
+			if (this->month > other.month)
+				return false;
+			else if (this->month < other.month)
+				return true;
+			else
+			{
+				if (this->day >= other.day)
+					return false;
+				else if (this->day < other.day)
+					return true;
+			}
+		}
+
+	}
+	bool operator<=(const Date& other)
+	{
+		return (*this < other || *this == other);
+	}
+	bool operator>(const Date& other)
+	{
+		if (this->year < other.year)
+			return false;
+		else if (this->year > other.year)
+			return true;
+		else
+		{
+			if (this->month < other.month)
+				return false;
+			else if (this->month > other.month)
+				return true;
+			else
+			{
+				if (this->day <= other.day)
+					return false;
+				else if (this->day > other.day)
+					return true;
+			}
+		}
+	}
+	bool operator>=(const Date& other)
+	{
+		return (*this > other || *this == other);
+	}
+
 };
 class Product
 {
@@ -611,6 +708,10 @@ public:
 	Product(int i, string s, string n, int c, int p, Date r, Date e): ID(i), Supllier(s), Name(n), Count(c), Price(p), Reception(r), Expiration(e){}
 	Product(){}
 	~Product(){}
+	bool isExpired(Date now)
+	{
+		return (Expiration < now) ? false : true;
+	}
 
 	friend ostream& operator<<(ostream& out, const Product& ob)
 	{
@@ -636,22 +737,94 @@ public:
 	}
 
 };
+class ProductDB
+{
+	txtFile DB;
+public:
+	ProductDB(string name): DB(name)
+	{
+		cout << "Создана продуктовая база данных, прикрепленная к файлу " << DB.getFilename() << '\n';
+	}
+	~ProductDB(){}
+
+	// Запись в файл БД
+	ProductDB& operator<<(const Product& value) 
+	{
+		DB << value;
+		return *this;
+	}
+	// Чтение из файла БД
+	ProductDB& operator>>(Product& value) 
+	{
+		DB >> value;
+		return *this;
+	}
+
+	void DelExpiredProd(Date expriation)
+	{
+		vector<Product> data;
+		try
+		{
+			DB.checkExists();
+			while (true)
+			{
+				try
+				{
+					Product buf;
+					DB >> buf;
+					if (!buf.isExpired(expriation))
+						data.push_back(buf);
+				}
+				catch (invalid_argument& e)
+				{
+					break;
+				}
+			}
+			DB.clear();
+			for (Product& prod : data)
+			{
+				DB << prod;
+			}
+			cout << "Удалены все просроченные позиции\n";
+		}
+		catch (runtime_error& e)
+		{
+			return;
+		}
+		
+	}
+	
+	friend ostream& operator<<(ostream& o, const ProductDB& data)
+	{
+		o << data.DB;
+		return o;
+	}
+};
 void task6(txtFile& f6) {
 	try
 	{
-		vector<Product> X5_DB;
+		ProductDB X5("X5_DB_file");
 		Product p1(1, "Веселый молочник", "Ящик молока 900 мл (9шт.)", 7, 140, Date{ 15, 11, 2026 }, Date{ 31, 12, 2026 });
 		Product p2(2, "Веселый молочник", "Ящик сметана 300г 15% (12 шт.)", 10, 100, Date{ 1, 12, 2026 }, Date{ 15, 12, 2026 });
 		Product p3(3, "Простоквашино", "Ящик Йогурт клубника-банан (12шт.)", 15, 89, Date{ 15, 11, 2026 }, Date{ 20, 12, 2026 });
-		Product p4(4, "Индилайт", "Куриное филе замороженное ~300г.", 30, 250, Date{ 4, 12, 2026 }, Date{ 27, 6, 2027 });
-
+		Product p4(4, "Тема", "ЖБ Курица 100г.", 30, 250, Date{ 4, 12, 2026 }, Date{ 27, 6, 2027 });
+		Product p5(5, "Yaponci", "Milkees 0,2л", 50, 125, Date{ 11, 5, 2001 }, Date{ 31,12,10000 });
+		Product p6(6, "ООО Красноярские кондиции", "Молоко Яков 20л", 32, 500, Date{ 18, 8, 2007 }, Date{ 21,2,2010 });
+		X5 << p1 << p2 << p3 << p4 << p5 << p6;
+		cout << X5;
+		cout << "\n\n";
+		X5.DelExpiredProd(Date{ 21, 12, 2026 });
+		system("pause");
+		cout << "\n\n";
+		cout << X5;
+		system("pause");
+		cout << "\n\n";
 	}
 	catch (exception& e)
 	{
 		cerr << "Ошибка: " << e.what() << '\n';
 		Sleep(pausetime);
 	}
-	system("pause");
 	f6.clear();
 	system("cls");
 }
