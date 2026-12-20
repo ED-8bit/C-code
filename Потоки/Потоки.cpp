@@ -59,15 +59,17 @@ class txtFile
 	string filename;
 	streampos readPos = 0;
 	streampos writePos = 0;
-
+	bool wipe;
 	
 public:
-	txtFile(string n) : filename(n + ".txt")
+	txtFile(string n, bool w = true) : filename(n + ".txt"), wipe(w)
 	{
 		try
 		{
 			if (filesystem::exists(filename))
-				throw invalid_argument("Файл уже существует");
+			{
+				cout << "Объект подключен к существующему файлу " << filename << '\n';
+			}
 		else
 		{
 			ofstream f(filename);
@@ -79,7 +81,7 @@ public:
 			}
 		}
 		}
-		catch (invalid_argument& e)
+		catch (runtime_error& e)
 		{
 			cout << "Ошибка создания файла: " << e.what() << '\n';
 		}
@@ -90,10 +92,13 @@ public:
 	{
 		try
 		{
-			if (filesystem::remove(filename))
-				cout << "Файл " << filename << " удалён\n";
-			else
-				throw invalid_argument("Файл был удален или недоступен");
+			if (wipe)
+			{
+				if (filesystem::remove(filename))
+					cout << "Файл " << filename << " удалён\n";
+				else
+					throw invalid_argument("Файл был удален или недоступен");
+			}
 		}
 		catch (invalid_argument& e)
 		{
@@ -138,6 +143,7 @@ public:
 		f.seekp(writePos);
 		f << value;
 		writePos = f.tellp();
+		f.close();
 		return *this;
 	}
 	template <typename T> //Чтение 
@@ -157,6 +163,7 @@ public:
 			f.seekg(0, ios::end);
 		}
 		readPos = f.tellg();
+		f.close();
 		return *this;
 	}
 	void rewind_g() { readPos = 0;}
@@ -710,7 +717,7 @@ public:
 	~Product(){}
 	bool isExpired(Date now)
 	{
-		return (Expiration < now) ? false : true;
+		return (Expiration > now) ? false : true;
 	}
 
 	friend ostream& operator<<(ostream& out, const Product& ob)
@@ -830,16 +837,252 @@ void task6(txtFile& f6) {
 }
 
 
-void task7(txtFile& f7) {
+class Question
+{
+	
+public:
+	Question(){}
+	~Question(){}
+	string task = "";
+	string answers[4] = { "", "", "", "" };
+	size_t correct = 0;
 
+	friend ostream& operator<<(ostream& out, const Question& ob)
+	{
+		out << ob.task << '\n';
+		for (size_t s = 0; s < 4; s++)
+		{
+			out << ob.answers[s] << '\n';
+		}
+		out << ob.correct << '\n';
+
+		return out;
+	}
+	friend istream& operator>>(istream& in, Question& ob)
+	{
+		getline(in, ob.task, '\n');
+		for (size_t s = 0; s < 4; s++)
+		{
+			getline(in, ob.answers[s], '\n');
+		}
+		in >> ob.correct;
+		in.ignore();
+		return in;
+	}
+};
+class Test
+{
+	static int ID;
+	string name;
+	unique_ptr<txtFile> data;
+	vector<Question> readQuestions()
+	{
+		vector<Question> Questions;
+		try
+		{
+			data->checkExists();
+			while (true)
+			{
+				try
+				{
+					Question buf;
+					*data >> buf;
+					Questions.push_back(buf);
+				}
+				catch (invalid_argument& e)
+				{
+					break;
+				}
+			}
+		}
+		catch (runtime_error& e)
+		{
+			cerr << "Не удалось прочитать вопросы из файла: " << e.what() << '\n';
+			system("cls");
+			return Questions;
+		}
+		return Questions;
+	}
+	bool ask(vector<Question>& ques, size_t num)
+	{	
+		try
+		{
+			size_t size = ques.size();
+			if (num >= size || num < 0)
+				throw invalid_argument("Нет вопроса под таким индексом");
+			else
+			{
+				string answer;
+				cout << ques[num].task << '\n';
+				cout << "1. " << ques[num].answers[0] << '\n';
+				cout << "2. " << ques[num].answers[1] << '\n';
+				cout << "3. " << ques[num].answers[2] << '\n';
+				cout << "4. " << ques[num].answers[3] << '\n';
+				cout << "Выберите вариант ответа: "; getline(cin, answer);
+				return (stoi(answer) == ques[num].correct) ? true : false;
+			}
+		}
+		catch (invalid_argument& e)
+		{
+			cerr << "Не удалось задать вопрос: " << e.what() << '\n';
+		}
+	}
+	string rate(int got, int total)
+	{
+		if (got == total)
+			return "Отлично";
+		if (got >= 0.8 * total)
+			return "Хорошо";
+		if (got >= 0.6 * total)
+			return "Удовлетворительно";
+		else
+			return "НЕУД";
+	}
+public:
+	Test(string n) : name(string(n + " (ID: " + to_string(ID) + " )")) 
+	{ 
+		data = make_unique<txtFile>(string("test #" + to_string(ID)));
+		ID++; 
+	}
+	Test() {
+		ID++;
+	}
+	~Test() { data.reset(); ID--; }
+	
+	void ChangeFile(string name)
+	{
+		try
+		{
+			data = make_unique<txtFile>(name, false);
+		}
+		catch (exception& e)
+		{
+			cerr << "Ошибка смены файла: " << e.what() << '\n';
+		}
+		
+
+	}
+	void startTesting()
+	{
+		try
+		{
+			vector<Question> Questions = readQuestions();
+			size_t size = Questions.size();
+			int sum = 0, max = size;
+			for (size_t q = 0; q < size; q++)
+			{
+				cout << "Тест " << name << "\n\n";
+				cout << "Вопрос " << q + 1 << "/" << size << ' ';
+				(ask(Questions, q)) ? sum++ : sum;
+				system("cls");
+			}
+			cout << "Результат: " << sum << '/' << size << " вопросов\n";
+			cout << "Оценка: " << rate(sum, size) << '\n';
+		}
+		catch(exception &e)
+		{
+			cerr << "Ошибка: " << e.what() << '\n';
+		}
+	}
+
+
+};
+int Test::ID = 1;
+void task7(txtFile& f7) {
+	Test b1;
+	b1.ChangeFile("Test0");
+	system("cls");
+	b1.startTesting();
+	system("pause");
+	system("cls");
 }
 
 
 void task8(txtFile& f8) {
+	try
+	{
+		f8 << "width=80\nname=Player1\nvolume=75\n";
 
+		ifstream file(f8.getFilename());
+		if (!file.is_open())
+			throw runtime_error("Не удалось открыть файл конфигурации");
+
+		string line;
+		while (getline(file, line))
+		{
+			istringstream iss(line);
+			string key, value;
+			if (getline(iss, key, '=') && getline(iss, value))
+				cout << key << ": " << value << '\n';
+			else if (!line.empty())
+				cout << "Неверная строка: " << line << '\n';
+		}
+	}
+	catch (exception& e)
+	{
+		cerr << "Ошибка: " << e.what() << '\n';
+		Sleep(pausetime);
+	}
+	system("pause");
+	f8.clear();
+	system("cls");
 }
 
 
-void task9(txtFile& f9) {
+struct PlayerScore
+{
+	char name[20];
+	int score;
+};
+const string scoreFile = "scores.dat";
+void AddScore(const char* name, int score)
+{
+	PlayerScore p = {};
+	for (int i = 0; i < 19 && name[i]; i++) 
+		p.name[i] = name[i];
+	p.score = score;
 
+	ofstream f(scoreFile, ios::binary | ios::app);
+	if (!f.is_open())
+		throw runtime_error("Не удалось открыть файл для записи");
+	f.write((char*)&p, sizeof(PlayerScore));
+}
+void ShowTop(int n)
+{
+	ifstream f(scoreFile, ios::binary);
+	if (!f.is_open())
+		throw runtime_error("Не удалось открыть файл для чтения");
+
+	vector<PlayerScore> data;
+	PlayerScore p;
+	while (f.read((char*)&p, sizeof(PlayerScore)))
+		data.push_back(p);
+
+	for (size_t i = 0; i + 1 < data.size(); i++)
+		for (size_t j = 0; j + 1 < data.size() - i; j++)
+			if (data[j].score < data[j + 1].score)
+				swap(data[j], data[j + 1]);
+
+	for (size_t i = 0; i < data.size() && i < static_cast<size_t>(n); i++)
+		cout << i + 1 << ". " << data[i].name << " - " << data[i].score << '\n';
+}
+void task9(txtFile& f9) {
+	try
+	{
+		AddScore("Арсен", 1200);
+		AddScore("Давид", 3400);
+		AddScore("Арман", 800);
+		AddScore("Артур", 2700);
+		AddScore("Эдгар", 1900);
+		ShowTop(3);
+	}
+	catch (exception& e)
+	{
+		cerr << "Ошибка: " << e.what() << '\n';
+		Sleep(pausetime);
+	}
+	system("pause");
+	filesystem::remove(scoreFile);
+	f9.clear();
+	system("cls");
 }
